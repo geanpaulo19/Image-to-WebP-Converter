@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Free client-side image to WebP converter. Compress images without uploading them anywhere — all processing happens in your browser.">
+  <title>Image to WebP Converter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Image to WebP Converter</h1>
+        <p class="header-subtitle">Compress images client-side &bull; 100% private &bull; No uploads</p>
+      </div>
+      <button id="themeToggle" class="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+        <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+        </svg>
+      </button>
+    </header>
+
+    <main>
+      <!-- Upload Area -->
+      <section id="uploadSection" class="card upload-card">
+        <div id="dropZone" class="drop-zone" tabindex="0">
+          <div class="drop-zone-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <h2 class="drop-zone-title">Drag, paste, or click to upload</h2>
+          <p class="drop-zone-subtitle">JPG, PNG, WebP &amp; most image formats &bull; Batch conversion supported &bull; Ctrl+V to paste</p>
+          <span id="dropZoneBadge" class="drop-zone-badge" hidden></span>
+          <label for="fileInput" class="btn btn-primary">Browse Files</label>
+          <input type="file" id="fileInput" accept="image/*" multiple hidden>
+        </div>
+      </section>
+
+      <!-- File Queue -->
+      <section id="fileQueueSection" class="card file-queue-card" hidden>
+        <div class="file-queue-header">
+          <div>
+            <h2 class="section-title" style="margin-bottom:0">Queued files</h2>
+            <span id="queueTotalSize" class="queue-total-size"></span>
+          </div>
+          <div class="file-queue-header-actions">
+            <span id="fileCount" class="file-count-badge">0</span>
+            <button id="clearQueueBtn" class="btn-queue-clear" title="Remove all" hidden>&times; Clear all</button>
+          </div>
+        </div>
+        <ul id="fileQueueList" class="file-queue-list"></ul>
+      </section>
+
+      <!-- Settings Panel -->
+      <section id="settingsSection" class="card settings-card">
+        <h2 class="section-title">Conversion Settings</h2>
+
+        <div class="setting-group">
+          <div class="setting-header">
+            <label for="qualitySlider" class="setting-label">Quality</label>
+            <span id="qualityValue" class="setting-value">85%</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="qualitySlider" class="slider" min="10" max="100" value="85" step="1">
+            <div class="slider-presets">
+              <button class="preset-btn" data-quality="30">Small</button>
+              <button class="preset-btn active" data-quality="85">Recommended</button>
+              <button class="preset-btn" data-quality="95">Best</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-header">
+            <span class="setting-label">Resize</span>
+            <label class="toggle-row">
+              <input type="checkbox" id="resizeToggle">
+              <span class="toggle-label">Enable resize</span>
+            </label>
+          </div>
+          <div id="resizeControls" class="resize-controls hidden">
+            <div class="resize-input-group">
+              <label for="maxWidth">Max Width (px)</label>
+              <input type="number" id="maxWidth" class="input" placeholder="Original" min="1" step="1">
+            </div>
+            <span class="resize-separator">&times;</span>
+            <div class="resize-input-group">
+              <label for="maxHeight">Max Height (px)</label>
+              <input type="number" id="maxHeight" class="input" placeholder="Original" min="1" step="1">
+            </div>
+          </div>
+          <p class="helper-text">Images won&rsquo;t be upscaled beyond their original dimensions.</p>
+        </div>
+
+        <div class="setting-group">
+          <label class="toggle-row">
+            <input type="checkbox" id="preserveTransparency" checked>
+            <span class="toggle-label">Preserve transparency (PNG only)</span>
+          </label>
+        </div>
+
+        <button id="convertBtn" class="btn btn-primary btn-lg btn-full" disabled>Convert to WebP</button>
+        <p class="shortcut-hint">Tip: Press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to convert</p>
+      </section>
+
+      <!-- Progress Area -->
+      <section id="progressSection" class="card progress-card" hidden>
+        <div class="progress-header">
+          <h2 class="section-title">Converting&hellip;</h2>
+          <div class="progress-header-right">
+            <span id="progressText" class="progress-text">0 / 0</span>
+            <button id="cancelBtn" class="btn-cancel" title="Cancel conversion">Cancel</button>
+          </div>
+        </div>
+        <div class="progress-bar-track">
+          <div id="progressBar" class="progress-bar-fill" style="width: 0%"></div>
+        </div>
+        <div id="progressSpeed" class="progress-speed"></div>
+      </section>
+
+      <!-- Summary -->
+      <section id="summarySection" class="card summary-card" hidden>
+        <h2 class="section-title">Summary</h2>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span class="summary-label">Files converted</span>
+            <span id="summaryCount" class="summary-value">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Original size</span>
+            <span id="summaryOriginal" class="summary-value">—</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Converted size</span>
+            <span id="summaryConverted" class="summary-value">—</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Saved</span>
+            <span id="summarySaved" class="summary-value saved">—</span>
+          </div>
+        </div>
+        <button id="reconvertBtn" class="btn btn-primary btn-full">Re-convert with New Settings</button>
+        <button id="downloadAllBtn" class="btn btn-secondary btn-full">Download All</button>
+        <button id="clearBtn" class="btn btn-ghost btn-full">Start Over</button>
+      </section>
+
+      <!-- Results List -->
+      <section id="resultsSection" class="results-section" hidden>
+        <h2 class="section-title">Results</h2>
+        <ul id="resultsList" class="results-list"></ul>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>All processing happens in your browser. No images are ever uploaded anywhere.</p>
+    </footer>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Preview Modal -->
+  <div id="previewModal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="previewTitle" class="modal-title">Preview Comparison</h3>
+        <div class="modal-nav">
+          <button id="modalPrev" class="modal-nav-btn" title="Previous">&larr;</button>
+          <button id="modalNext" class="modal-nav-btn" title="Next">&rarr;</button>
+          <button id="modalClose" class="modal-close" aria-label="Close preview">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="comparison-slider">
+          <div class="comparison-slider-track">
+            <img id="previewOriginal" class="comparison-img-base" alt="Original image preview">
+            <img id="previewWebp" class="comparison-img-overlay" alt="WebP image preview">
+            <div id="sliderHandle" class="comparison-slider-handle">
+              <div class="comparison-slider-grip"></div>
+            </div>
+          </div>
+        </div>
+        <div class="comparison-labels">
+          <span id="previewOriginalLabel" class="comparison-label">Original</span>
+          <span id="previewWebpLabel" class="comparison-label">WebP</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
